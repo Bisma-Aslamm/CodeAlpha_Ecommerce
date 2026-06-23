@@ -1,0 +1,79 @@
+<html>
+<head>
+  <title>ShopEasy — Home</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="logo">🛒 ShopEasy</a>
+  <div class="nav-links">
+    <a href="cart.html">🛒 Cart (<span id="cart-count">0</span>)</a>
+    <a href="orders.html">My Orders</a>
+    <a href="#" id="auth-link">Login</a>
+  </div>
+</nav>
+
+<div class="container">
+  <h1 class="page-title">All Products</h1>
+  <div class="product-grid" id="product-grid">
+    <p>Loading products...</p>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  // Update navbar
+  const user = getUser();
+  const authLink = document.getElementById('auth-link');
+  if (user) {
+    authLink.textContent = 'Logout';
+    authLink.onclick = logout;
+  } else {
+    authLink.textContent = 'Login';
+    authLink.href = 'login.html';
+  }
+
+  // Update cart count
+  document.getElementById('cart-count').textContent = getCartCount();
+
+  // Load products
+  async function loadProducts() {
+    try {
+      const res = await fetch(`${API}/products`);
+      const products = await res.json();
+
+      const grid = document.getElementById('product-grid');
+
+      if (products.length === 0) {
+        grid.innerHTML = '<p>No products available yet.</p>';
+        return;
+      }
+
+      grid.innerHTML = products.map(p => `
+        <div class="product-card">
+          <img src="${p.image || 'https://via.placeholder.com/250x180?text=No+Image'}" alt="${p.name}" />
+          <h3>${p.name}</h3>
+          <p class="category">${p.category}</p>
+          <p class="price">$${p.price.toFixed(2)}</p>
+          <a href="product.html?id=${p._id}" class="btn btn-primary" style="margin-bottom:8px;">View Details</a>
+          <button class="btn btn-success" onclick='addToCartAndUpdate(${JSON.stringify(p)})'>Add to Cart</button>
+        </div>
+      `).join('');
+
+    } catch (err) {
+      document.getElementById('product-grid').innerHTML = '<p>Failed to load products.</p>';
+    }
+  }
+
+  function addToCartAndUpdate(product) {
+    addToCart(product);
+    document.getElementById('cart-count').textContent = getCartCount();
+    alert(`"${product.name}" added to cart!`);
+  }
+
+  loadProducts();
+</script>
+
+</body>
+</html>

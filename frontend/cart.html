@@ -1,0 +1,148 @@
+
+<html>
+<head>
+  <title>Cart — ShopEasy</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="logo">🛒 ShopEasy</a>
+  <div class="nav-links">
+    <a href="index.html">Continue Shopping</a>
+    <a href="orders.html">My Orders</a>
+    <a href="#" id="auth-link">Login</a>
+  </div>
+</nav>
+
+<div class="container">
+  <h1 class="page-title">Your Cart</h1>
+  <div id="cart-items"></div>
+  <div class="cart-total" id="cart-total"></div>
+
+  <div id="checkout-section" style="display:none;">
+    <div class="form-group">
+      <label>Shipping Address</label>
+      <textarea id="address" rows="3" placeholder="Enter your full shipping address"
+        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-size:15px;"></textarea>
+    </div>
+    <button class="btn btn-success" onclick="placeOrder()">Place Order</button>
+    <p id="msg" class="error-msg"></p>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  // Navbar auth link
+  const user = getUser();
+  const authLink = document.getElementById('auth-link');
+  if (user) {
+    authLink.textContent = 'Logout';
+    authLink.onclick = logout;
+  } else {
+    authLink.textContent = 'Login';
+    authLink.href = 'login.html';
+  }
+
+  function renderCart() {
+    const cart = getCart();
+    const container = document.getElementById('cart-items');
+    const totalEl = document.getElementById('cart-total');
+    const checkoutSection = document.getElementById('checkout-section');
+
+    if (cart.length === 0) {
+      container.innerHTML = '<p>Your cart is empty. <a href="index.html">Shop now</a></p>';
+      totalEl.innerHTML = '';
+      checkoutSection.style.display = 'none';
+      return;
+    }
+
+    let total = 0;
+    container.innerHTML = cart.map((item, index) => {
+      total += item.price * item.quantity;
+      return `
+        <div class="cart-item">
+          <div>
+            <strong>${item.name}</strong><br/>
+            <span style="color:#888;">$${item.price.toFixed(2)} x ${item.quantity}</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <strong>$${(item.price * item.quantity).toFixed(2)}</strong>
+            <button class="btn btn-danger" style="padding:6px 12px;"
+              onclick="removeFromCart(${index})">Remove</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    totalEl.innerHTML = `Total: <span style="color:#e74c3c;">$${total.toFixed(2)}</span>`;
+    checkoutSection.style.display = 'block';
+  }
+
+  function removeFromCart(index) {
+    const cart = getCart();
+    cart.splice(index, 1);
+    saveCart(cart);
+    renderCart();
+  }
+
+  async function placeOrder() {
+    if (!getToken()) {
+      window.location.href = 'login.html';
+      return;
+    }
+
+    const address = document.getElementById('address').value.trim();
+    const msg = document.getElementById('msg');
+
+    if (!address) {
+      msg.textContent = 'Please enter your shipping address';
+      return;
+    }
+
+    const cart = getCart();
+    const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+    const items = cart.map(item => ({
+      product: item._id,
+      name: item.name,
+      price: item.price,
+      quantity: item.quantity
+    }));
+
+    try {
+      const res = await fetch(`${API}/orders`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${getToken()}`
+        },
+        body: JSON.stringify({
+          items,
+          totalAmount: parseFloat(total.toFixed(2)),
+          shippingAddress: address
+        })
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        msg.textContent = data.message || 'Order failed';
+        return;
+      }
+
+      saveCart([]);
+      msg.style.color = '#27ae60';
+      msg.textContent = 'Order placed successfully! Redirecting...';
+      setTimeout(() => window.location.href = 'orders.html', 1500);
+
+    } catch (err) {
+      msg.textContent = 'Something went wrong. Try again.';
+    }
+  }
+
+  renderCart();
+</script>
+
+</body>
+</html>

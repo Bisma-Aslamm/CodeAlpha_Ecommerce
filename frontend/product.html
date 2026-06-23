@@ -1,0 +1,61 @@
+
+<html>
+<head>
+  <title>Product Detail — ShopEasy</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="logo">🛒 ShopEasy</a>
+  <div class="nav-links">
+    <a href="cart.html">🛒 Cart (<span id="cart-count">0</span>)</a>
+    <a href="orders.html">My Orders</a>
+    <a href="index.html">Back to Shop</a>
+  </div>
+</nav>
+
+<div class="container">
+  <div id="product-detail">Loading...</div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  document.getElementById('cart-count').textContent = getCartCount();
+
+  const params = new URLSearchParams(window.location.search);
+  const productId = params.get('id');
+
+  async function loadProduct() {
+    try {
+      const res = await fetch(`${API}/products/${productId}`);
+      const p = await res.json();
+
+      document.getElementById('product-detail').innerHTML = `
+        <div style="background:white; padding:30px; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.1); max-width:600px; margin:0 auto;">
+          <img src="${p.image || 'https://via.placeholder.com/500x300?text=No+Image'}"
+            alt="${p.name}" style="width:100%; border-radius:8px; margin-bottom:20px;" />
+          <h1 style="margin-bottom:10px;">${p.name}</h1>
+          <p style="color:#888; margin-bottom:10px;">${p.category}</p>
+          <p style="font-size:24px; color:#e74c3c; font-weight:bold; margin-bottom:15px;">$${p.price.toFixed(2)}</p>
+          <p style="margin-bottom:20px; line-height:1.6;">${p.description}</p>
+          <p style="margin-bottom:20px; color:#555;">In Stock: ${p.stock}</p>
+          <button class="btn btn-success" onclick='addToCartAndGo(${JSON.stringify(p)})'>Add to Cart</button>
+        </div>
+      `;
+    } catch (err) {
+      document.getElementById('product-detail').innerHTML = '<p>Product not found.</p>';
+    }
+  }
+
+  function addToCartAndGo(product) {
+    addToCart(product);
+    alert(`"${product.name}" added to cart!`);
+    window.location.href = 'cart.html';
+  }
+
+  loadProduct();
+</script>
+
+</body>
+</html>

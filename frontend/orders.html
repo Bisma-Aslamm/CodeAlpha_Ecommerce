@@ -1,0 +1,74 @@
+
+<html>
+<head>
+  <title>My Orders — ShopEasy</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="logo">🛒 ShopEasy</a>
+  <div class="nav-links">
+    <a href="index.html">Shop</a>
+    <a href="cart.html">Cart</a>
+    <a href="#" onclick="logout()">Logout</a>
+  </div>
+</nav>
+
+<div class="container">
+  <h1 class="page-title">My Orders</h1>
+  <div id="orders-list">Loading...</div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  requireAuth();
+
+  async function loadOrders() {
+    try {
+      const res = await fetch(`${API}/orders/my`, {
+        headers: { 'Authorization': `Bearer ${getToken()}` }
+      });
+
+      const orders = await res.json();
+      const container = document.getElementById('orders-list');
+
+      if (orders.length === 0) {
+        container.innerHTML = '<p>You have no orders yet. <a href="index.html">Start shopping!</a></p>';
+        return;
+      }
+
+      container.innerHTML = orders.map(order => `
+        <div class="order-card">
+          <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+            <strong>Order #${order._id.slice(-6).toUpperCase()}</strong>
+            <span class="status">${order.status}</span>
+          </div>
+          <p style="margin-bottom:8px; color:#555;">
+            📦 ${order.items.length} item(s) —
+            <strong style="color:#e74c3c;">$${order.totalAmount.toFixed(2)}</strong>
+          </p>
+          <p style="margin-bottom:8px; color:#555;">📍 ${order.shippingAddress}</p>
+          <p style="font-size:13px; color:#aaa;">
+            Placed on: ${new Date(order.createdAt).toLocaleDateString()}
+          </p>
+          <div style="margin-top:12px;">
+            ${order.items.map(item => `
+              <div style="font-size:14px; color:#555; margin-bottom:4px;">
+                • ${item.name} x${item.quantity} — $${(item.price * item.quantity).toFixed(2)}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+
+    } catch (err) {
+      document.getElementById('orders-list').innerHTML = '<p>Failed to load orders.</p>';
+    }
+  }
+
+  loadOrders();
+</script>
+
+</body>
+</html>
